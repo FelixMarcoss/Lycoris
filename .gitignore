@@ -1,0 +1,26 @@
+# build
+bin/
+obj/
+Resources/
+dist/
+.vs/
+*.user
+# template Android: saidas de build e caminhos da maquina
+template/.gradle/
+template/.idea/
+template/build/
+template/app/build/
+template/app/.cxx/
+template/local.properties
+# nada de jogo, APK, dump ou chave
+*.apk
+*.apks
+*.xapk
+*.idsig
+*.so
+*.keystore
+*.jks
+dump.cs
+gui_settings.json
+*.log
+!template/app/src/main/cpp/third_party/shadowhook/libs/**/*.so
