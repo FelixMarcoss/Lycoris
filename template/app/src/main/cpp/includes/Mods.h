@@ -64,16 +64,6 @@ static void ModsOnBnmLoaded() {
 static void ModsOnBnmLoaded() {
 }
 
-// FEATURES DE BATALHA: cada BattleCard vira um card liga/desliga na pagina MY FEATURES do menu (main.h).
-//   BattleCard(titulo, descricao, &variavel_bool);          cor automatica
-//   BattleCard(titulo, descricao, &variavel_bool, 2);       cor fixa: 0 verde 1 azul 2 roxo 3 laranja 4 vermelho 5 rosa
-//   Texto nos 2 idiomas (English/Portugues, escolhido em Settings > Language):
-//   BattleCard(TR("AUTO GUARD", "AUTO DEFESA"), TR("Guards for you", "Defende sozinho"), &autoGuard);
-// Opcoes que NAO sao de batalha (checkbox, slider...): DrawMods() no MenuUI.h -> aparecem em Settings > Other.
-static void ModsBattleCards() {
-    // BattleCard(TR("MY FEATURE", "MINHA FEATURE"), TR("What it does", "O que faz"), &minhaFeature);
-}
-
 static void ModsInit() {}      // roda antes do BNM carregar (raro precisar)
 static void ModsOnFrame() {}   // todo frame, mesmo com o menu fechado (ex.: ESP com DrawUtils.h)
 //======================================================================================================================

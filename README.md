@@ -7,7 +7,7 @@ de Android, com explorador do dump IL2CPP. Quem só quer **usar** abre `..\Lycor
 
 | Pasta | O que é |
 |---|---|
-| `Lycoris_Fonte\` (esta) | O código-fonte C# **e o `template\`** (projeto Android do mod menu, já com o menu Lycoris). |
+| `Lycoris_Fonte\` (esta) | O código-fonte C# **e o `template\`** (projeto Android básico do mod menu). |
 | `Lycoris\` | O programa **pronto**: `Lycoris.exe` + `template\` + `tools\` + `env\` + `work\` (os jogos). Gerada pelo `Publicar.ps1`. |
 
 ## Estrutura desta pasta
@@ -18,7 +18,7 @@ de Android, com explorador do dump IL2CPP. Quem só quer **usar** abre `..\Lycor
 | `UI\` | A janela (`MainWindow.xaml` e `.cs`). |
 | `Core\` | A lógica (inclui `Downloader` e `TemplateResource`, que baixam as ferramentas e extraem o template embutido): `Injector` (injeção), `NewProject`, `Il2CppDump`, `EnvCheck`, `Workflow` (os passos), `Model` (caminhos, diagnóstico), `ApkText`, `Tools`, `Proc`. |
 | `Tests\` | Checagens automáticas (sem jogo e contra um jogo real). |
-| `template\` | Projeto Android (ImGui + BNM + ShadowHook). O menu principal fica em `includes/main.h`; os mods em `Mods.h`. |
+| `template\` | Projeto Android (ImGui + BNM + ShadowHook). Só o básico para rodar: os mods ficam em `Mods.h` e a interface em `MenuUI.h`; o menu vai numa janela da Activity (`MenuWindow.java`), sem o limite de opacidade do Android. |
 | `Lycoris.csproj`, `app.manifest` | Configuração de compilação. |
 | `Publicar.ps1` | Compila, troca o `.exe` e o `template\` em `..\Lycoris`, e gera `dist\Lycoris_portatil.zip`. |
 

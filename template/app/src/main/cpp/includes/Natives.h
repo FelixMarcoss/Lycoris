@@ -6,7 +6,6 @@
 //======================================================================================================================
 #include <Globals.h>
 #include <Menu.h>
-#include <imgui_internal.h>   // GImGui->Windows: retangulo de todas as janelas para o toque
 #include <cfloat>
 #include <mutex>
 #include <vector>
@@ -23,7 +22,6 @@ struct TouchEvt { int action; float x, y; };   // action: 0=DOWN 1=UP 2=MOVE 3=C
 static std::mutex g_TouchMutex;
 static std::vector<TouchEvt> g_TouchQueue;
 static float g_MenuRect[4] = {0, 0, 0, 0};     // x, y, w, h da janela do menu (px), atualizado a cada frame
-static std::vector<ImVec4> g_WinRects;         // x, y, w, h de TODAS as janelas ImGui visiveis (menu, BuffPanel...)
 static bool g_MenuAnyPopup = false;            // combo/popup aberto: o menu ocupa alem do retangulo
 static constexpr size_t kMaxQueuedTouches = 256;
 
@@ -39,12 +37,8 @@ static jboolean native_IsOverMenu(JNIEnv *, jclass, jfloat x, jfloat y) {
     std::lock_guard<std::mutex> lk(g_TouchMutex);
     if (g_MenuAnyPopup) return JNI_TRUE;
     const float m = 6.0f;  // folga de alguns pixels em volta da barra
-    if (x >= g_MenuRect[0] - m && x <= g_MenuRect[0] + g_MenuRect[2] + m &&
-        y >= g_MenuRect[1] - m && y <= g_MenuRect[1] + g_MenuRect[3] + m) return JNI_TRUE;
-    // janelas extras dos mods (ex.: "Buffs ativos"): sem isto o toque nelas ia para o jogo e o ImGui nunca via
-    for (const ImVec4 &r: g_WinRects)
-        if (x >= r.x - m && x <= r.x + r.z + m && y >= r.y - m && y <= r.y + r.w + m) return JNI_TRUE;
-    return JNI_FALSE;
+    return (x >= g_MenuRect[0] - m && x <= g_MenuRect[0] + g_MenuRect[2] + m &&
+            y >= g_MenuRect[1] - m && y <= g_MenuRect[1] + g_MenuRect[3] + m) ? JNI_TRUE : JNI_FALSE;
 }
 
 static jboolean native_InputHooked(JNIEnv *, jclass) { return g_InputHookStub != nullptr ? JNI_TRUE : JNI_FALSE; }
@@ -141,16 +135,10 @@ void native_Init(JNIEnv *env, jclass clazz, jobject surface) {
     ImGui_ImplOpenGL3_Init(OBFUSCATE("#version 100"));
 
     ImFontConfig font_cfg;
-    ImFontConfig ttf_cfg;
-    ttf_cfg.FontDataOwnedByAtlas = false;   // myFont e um array estatico: o atlas nao pode dar free nele
-    io->Fonts->AddFontFromMemoryTTF(const_cast<std::uint8_t *>(myFont), sizeof(myFont), 28, &ttf_cfg);
+    io->Fonts->AddFontFromMemoryTTF(const_cast<std::uint8_t *>(myFont), sizeof(myFont), 28);
 
     font_cfg.SizePixels = 28;
     io->Fonts->AddFontDefault(&font_cfg);
-
-    // fonte grande dos titulos do menu (main.h); mesma TTF, rasterizada em 56 px para nao borrar
-    MainMenu::titleFont = io->Fonts->AddFontFromMemoryTTF(const_cast<std::uint8_t *>(myFont), sizeof(myFont), 56,
-                                                           &ttf_cfg);
 
     // load config once
     StyleVars = LoadStyles();
@@ -182,51 +170,81 @@ void native_Tick(JNIEnv *env, jclass clazz, jobject thiz) {
     ImGui_ImplAndroid_NewFrame(glWidth, glHeight);
     ImGui::NewFrame();
 
-    // tema do ImGui escolhido no menu: vale para as janelas dos mods (Buffs ativos, Troca do inimigo...)
-    switch (StyleVars.style_selection) {
-        case 0: ImGui::StyleColorsClassic(); break;
-        case 1: ImGui::StyleColorsLight(); break;
-        case 2: ImGui::StyleColorsDark(); break;
-        case 3: ImGui::StyleColorsGreenBlue(); break;
-        case 4: ImGui::StyleColorsRedDark(); break;
-        case 5: ImGui::StyleColorsDeepDark(); break;
-        case 6: ImGui::StyleColorsGoldenDark(); break;
-        case 7: ImGui::StyleColorsDarkGray(); break;
-        case 8: ImGui::StyleColorsGray(); break;
-        case 9: ImGui::StyleColorsSoftDarkRed(); break;
-        case 10: ImGui::StyleColorsSteamHalfLife(); break;
-    }
+    // setup win initial pos coords and size
+    MenuVars.winWidth = glWidth * 0.95f;
+    MenuVars.winHeight = 0.0f;
+    MenuVars.winPosWidth = glWidth * 0.05f;
+    MenuVars.winPosHeight = glHeight * 0.10f;
 
-    // menu principal (main.h: cabecalho, abas, cards, paginas)
-    MainMenu::Draw((float) glWidth, (float) glHeight);
+    // init the win
+    ImGui::SetNextWindowPos(ImVec2(MenuVars.winPosWidth, MenuVars.winPosHeight),
+                            ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize({MenuVars.winWidth, MenuVars.winHeight});
+
+    // sets win collapsed, once - second param is kinda useless but it's a good example, you could make use of that kind
+    // of params for other kind of behaviours :)
+    ImGui::SetNextWindowCollapsed(true, ImGuiCond_::ImGuiCond_Once);
+
+    // this is the top bar of the menu, collapsed or not
+    ImGui::SetNextWindowBgAlpha(0.95f);   // fundo quase opaco: o texto nao briga com a tela do jogo
+    ImGui::Begin(OBFUSCATE(MENU_TITLE));
 
     // guarda onde o menu esta, para o Java decidir se um toque e do menu (e nao deixar vazar pro jogo)
     {
+        const ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
         const bool popup = ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
         std::lock_guard<std::mutex> lk(g_TouchMutex);
-        g_MenuRect[0] = MainMenu::lastPos.x; g_MenuRect[1] = MainMenu::lastPos.y;
-        g_MenuRect[2] = MainMenu::lastSize.x; g_MenuRect[3] = MainMenu::lastSize.y;
+        g_MenuRect[0] = wp.x; g_MenuRect[1] = wp.y; g_MenuRect[2] = ws.x; g_MenuRect[3] = ws.y;
         g_MenuAnyPopup = popup;
     }
+
+    // draw a menu column based
+    DrawColumnsDrivenMenu();
+
+    // setup style
+    switch (StyleVars.style_selection) {
+        case 0:
+            ImGui::StyleColorsClassic();
+            break;
+        case 1:
+            ImGui::StyleColorsLight();
+            break;
+        case 2:
+            ImGui::StyleColorsDark();
+            break;
+        case 3:
+            ImGui::StyleColorsGreenBlue();
+            break;
+        case 4:
+            ImGui::StyleColorsRedDark();
+            break;
+        case 5:
+            ImGui::StyleColorsDeepDark();
+            break;
+        case 6:
+            ImGui::StyleColorsGoldenDark();
+            break;
+        case 7:
+            ImGui::StyleColorsDarkGray();
+            break;
+        case 8:
+            ImGui::StyleColorsGray();
+            break;
+        case 9:
+            ImGui::StyleColorsSoftDarkRed();
+            break;
+        case 10:
+            ImGui::StyleColorsSteamHalfLife();
+            break;
+    }
+
+    // that's it, now close some stuff and then render it :)
+    ImGui::End();
 
     // callbacks onFrame dos mods (ESP etc.), ainda dentro do frame ImGui
     ModFrame();
 
     ImGui::Render();
-
-    // depois do Render todas as janelas deste frame ja fecharam: Active = desenhada agora. A janela interna
-    // "Debug##Default" fica Active=false quando ninguem a usa, entao nao entra.
-    {
-        std::vector<ImVec4> rects;
-        ImGuiContext &g = *ImGui::GetCurrentContext();
-        for (ImGuiWindow *w: g.Windows) {
-            if (!w || !w->Active || w->Hidden || (w->Flags & ImGuiWindowFlags_ChildWindow)) continue;
-            rects.emplace_back(w->Pos.x, w->Pos.y, w->Size.x, w->Size.y);
-        }
-        std::lock_guard<std::mutex> lk(g_TouchMutex);
-        g_WinRects.swap(rects);
-    }
-
     glClear(GL_COLOR_BUFFER_BIT);
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 }

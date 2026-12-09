@@ -19,7 +19,6 @@
 #pragma once
 //======================================================================================================================
 #include <Globals.h>
-#include <Lang.h>
 #include <dlfcn.h>
 #include <atomic>
 #include <chrono>
@@ -89,11 +88,7 @@ static ModEngine &Engine() { static ModEngine e; return e; }
 static void ModsInit();          // Mods.h: antes do BNM carregar
 static void ModsOnBnmLoaded();   // Mods.h: BNM pronto -> faca os hooks aqui (como o hack_thread do LGL)
 static void ModsOnFrame();       // Mods.h: todo frame (ESP etc.)
-static void DrawMods();          // MenuUI.h: seus controles ImGui -> aparecem em Settings > Other
-static void ModsBattleCards();   // Mods.h: seus cards de batalha -> pagina MY FEATURES (um BattleCard por feature)
-// main.h: card liga/desliga. Use SO dentro de ModsBattleCards(). Devolve true no toque (ja inverte *value).
-//   color: -1 = automatica; 0 verde, 1 azul, 2 roxo, 3 laranja, 4 vermelho, 5 rosa
-static bool BattleCard(const char *title, const char *sub, bool *value, int color = -1);
+static void DrawMods();          // MenuUI.h: seus controles ImGui da aba Mods
 
 //======================================================================================================================
 // API de registro (use em RegisterMods() dentro de Mods.h)
@@ -131,12 +126,12 @@ static ModBuilder Mod(const char *name) {
 //======================================================================================================================
 static const char *HookStateText(HookState s) {
     switch (s) {
-        case HookState::Waiting:        return TR("WAITING", "AGUARDANDO");
+        case HookState::Waiting:        return "AGUARDANDO";
         case HookState::Hooked:         return "HOOK OK";
-        case HookState::Resolved:       return TR("RESOLVED", "RESOLVIDO");
-        case HookState::ClassNotFound:  return TR("CLASS?", "CLASSE?");
-        case HookState::MethodNotFound: return TR("METHOD?", "METODO?");
-        case HookState::HookFailed:     return TR("FAILED", "FALHOU");
+        case HookState::Resolved:       return "RESOLVIDO";
+        case HookState::ClassNotFound:  return "CLASSE?";
+        case HookState::MethodNotFound: return "METODO?";
+        case HookState::HookFailed:     return "FALHOU";
     }
     return "?";
 }
@@ -404,7 +399,7 @@ static void DrawHookLine(const HookDef &h) {
     ImGui::SameLine();
     if (h.cls[0]) ImGui::TextWrapped("%s%s%s::%s", h.ns, h.ns[0] ? "." : "", h.cls, h.method);
     else ImGui::TextWrapped("%s", h.method);
-    if (h.rva) ImGui::TextDisabled(TR("    RVA 0x%lx in libil2cpp.so", "    RVA 0x%lx na libil2cpp.so"), (unsigned long) h.rva);
+    if (h.rva) ImGui::TextDisabled("    RVA 0x%lx na libil2cpp.so", (unsigned long) h.rva);
     if (!h.detail.empty()) ImGui::TextDisabled("    %s", h.detail.c_str());
 }
 
@@ -444,22 +439,22 @@ static void DrawBnmTab() {
     const int ph = e.phase;
     ImGui::Text("BNM:");
     ImGui::SameLine();
-    if (ph == 2) ImGui::TextColored(ImVec4(0.2f, 0.85f, 0.35f, 1), TR("ready (%s)", "pronto (%s)"), e.hookedLoad ? TR("hooked load", "carga com hook") : TR("unhooked load", "carga sem hook"));
-    else if (ph == 3) ImGui::TextColored(ImVec4(1, 0.35f, 0.3f, 1), "%s", TR("failed", "falhou"));
-    else ImGui::TextColored(ImVec4(1, 0.65f, 0, 1), "%s", TR("waiting for IL2CPP", "aguardando IL2CPP"));
+    if (ph == 2) ImGui::TextColored(ImVec4(0.2f, 0.85f, 0.35f, 1), "pronto (%s)", e.hookedLoad ? "carga com hook" : "carga sem hook");
+    else if (ph == 3) ImGui::TextColored(ImVec4(1, 0.35f, 0.3f, 1), "falhou");
+    else ImGui::TextColored(ImVec4(1, 0.65f, 0, 1), "aguardando IL2CPP");
     ImGui::Text("ShadowHook:");
     ImGui::SameLine();
-    if (e.shadowHookOk) ImGui::TextColored(ImVec4(0.2f, 0.85f, 0.35f, 1), "%s", TR("active: hooks work", "ativo: hooks funcionam"));
-    else ImGui::TextColored(ImVec4(1, 0.65f, 0, 1), "%s", TR("unavailable: hooks off, but BNM can still read and call methods", "indisponivel: hooks desligados, mas BNM le e chama metodos"));
-    ImGui::Text(TR("Touch: %s", "Toque: %s"), g_InputHookStub ? TR("native hook (libinput)", "hook nativo (libinput)") : "Java (TouchBridge)");
-    ImGui::Text(TR("Game: %s | Unity (config): %s", "Jogo: %s | Unity (config): %s"), GAME_NAME, GAME_UNITY_VERSION);
+    if (e.shadowHookOk) ImGui::TextColored(ImVec4(0.2f, 0.85f, 0.35f, 1), "ativo: hooks funcionam");
+    else ImGui::TextColored(ImVec4(1, 0.65f, 0, 1), "indisponivel: hooks desligados, mas BNM le e chama metodos");
+    ImGui::Text("Toque: %s", g_InputHookStub ? "hook nativo (libinput)" : "via Java (TouchBridge)");
+    ImGui::Text("Jogo: %s | Unity (config): %s", GAME_NAME, GAME_UNITY_VERSION);
     if (!e.error.empty()) ImGui::TextColored(ImVec4(1, 0.35f, 0.3f, 1), "%s", e.error.c_str());
-    ImGui::SeparatorText(TR("BNM self-test", "Autoteste do BNM"));
-    if (ph != 2) { ImGui::TextDisabled("%s", TR("(runs once BNM is ready)", "(roda quando o BNM ficar pronto)")); return; }
-    ImGui::Text(TR("Result: %s", "Resultado: %s"), e.selfTest.c_str());
+    ImGui::SeparatorText("Autoteste do BNM");
+    if (ph != 2) { ImGui::TextDisabled("(roda quando o BNM ficar pronto)"); return; }
+    ImGui::Text("Resultado: %s", e.selfTest.c_str());
     ImGui::Text("Application.productName: %s", e.productName.c_str());
     ImGui::Text("Application.version: %s", e.version.c_str());
     ImGui::Text("Application.unityVersion: %s", e.unityVersion.c_str());
-    ImGui::TextWrapped("%s", TR("'resolved' = BNM found the class and method (the self-test runs nothing from the game).", "'resolvido' = o BNM achou a classe e o metodo (o autoteste nao executa nada do jogo)."));
+    ImGui::TextWrapped("'resolvido' = o BNM achou a classe e o metodo (o autoteste nao executa nada do jogo).");
 }
 //======================================================================================================================

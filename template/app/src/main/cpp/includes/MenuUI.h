@@ -1,15 +1,15 @@
 //
-// MenuUI.h - SEUS CONTROLES do menu. O menu principal (Lycoris: cabecalho, paginas, cards) fica em main.h.
-//   DrawMods()            -> aparece em Settings > Other (opcoes que NAO sao de batalha)
-//   ModsBattleCards()     -> no Mods.h: features de batalha viram cards na pagina MY FEATURES
+// MenuUI.h - APARENCIA DO MENU (ImGui). Edite a vontade: titulo, abas, botoes, sliders, textos, cores.
+// Os mods (BNM) ficam em Mods.h; aqui voce so desenha os controles que ligam as variaveis deles.
 //
-// Receita rapida (cole dentro de DrawMods()):
+// Receita rapida (cole dentro de DrawMods(), na aba "Mods"):
 //   ImGui::Checkbox("Ligar exemplo 1", &ligar_exemplo_1);                 // liga/desliga uma variavel bool (de Mods.h)
 //   ImGui::SliderInt("Valor", &valor_exemplo_2, 0, 9999);                 // slider de int   (SliderFloat para float)
 //   if (ImGui::Button("Meu botao", ImVec2(0, 60))) { /* acao */ }         // botao (largura 0 = automatica)
 //   ImGui::SeparatorText("Secao");                                        // titulo de secao
 //   ImGui::TextColored(ImVec4(0, 1, 0, 1), "texto verde");                // texto colorido (R,G,B,A de 0 a 1)
 //   ImGui::SameLine();                                                    // proximo item na mesma linha
+// Para uma aba nova: copie o bloco "Extras" em DrawColumnsDrivenMenu() e crie a sua funcao DrawMinhaAba().
 //======================================================================================================================
 #pragma once
 //======================================================================================================================
@@ -20,7 +20,7 @@
 // #define MENU_TITLE "Meu Menu v1"
 
 //======================================================================================================================
-// Settings > Other: os SEUS controles (use TR("english", "portugues") para traduzir)
+// Aba "Mods": os SEUS controles
 //======================================================================================================================
 static void DrawMods() {
     // Exemplo (as variaveis vem do exemplo de Mods.h: descomente os dois):
@@ -44,6 +44,29 @@ static void DrawMods() {
 }
 
 //======================================================================================================================
-// Menu principal desenhado a mao (cards, abas, paginas, idioma, opacidade): main.h. O Natives.h chama MainMenu::Draw().
+// Abas do menu. Por padrao so existe a aba "Mods", EM BRANCO: o que aparece nela e so o que voce escrever em DrawMods().
+// Para adicionar uma aba: copie um bloco BeginTabItem/EndTabItem. As duas abas abaixo (comentadas) sao opcionais.
 //======================================================================================================================
-#include <main.h>
+void DrawColumnsDrivenMenu() {
+    if (ImGui::BeginTabBar("_tab_bar", ImGuiTabBarFlags_FittingPolicyScroll)) {
+        if (ImGui::BeginTabItem("Mods")) {
+            DrawMods();                // SEUS controles (a funcao DrawMods() la em cima). Vazia por padrao.
+            // DrawModsTab();          // alternativa: o mesmo, mais o estado de cada hook ([HOOK OK], [METODO?]...) e do BNM
+            ImGui::EndTabItem();
+        }
+        // if (ImGui::BeginTabItem("BNM")) {              // diagnostico: BNM, ShadowHook, toque e autoteste
+        //     DrawBnmTab();
+        //     ImGui::EndTabItem();
+        // }
+        // if (ImGui::BeginTabItem("Estilo")) {           // escolher o tema do ImGui (salvo no aparelho)
+        //     DrawStyleEditor();
+        //     ImGui::EndTabItem();
+        // }
+        // if (ImGui::BeginTabItem("Extras")) {           // exemplo de aba sua
+        //     ImGui::Text("Minha aba");
+        //     ImGui::EndTabItem();
+        // }
+        ImGui::EndTabBar();
+    }
+}
+//======================================================================================================================

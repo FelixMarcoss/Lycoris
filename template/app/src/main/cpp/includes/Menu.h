@@ -31,14 +31,9 @@ struct Variables {
 struct StyleVariables {
     std::string name = OBFUSCATE("style.json");
     int style_selection = 0;
-    float menu_opacity = 1.0f;   // opacidade do menu principal (main.h), 0.30..1.00
-    bool menu_dark = true;       // tema do menu principal
-    int hud_style = 0;           // paineis de batalha: 0 = compactos (chips), 1 = detalhados (NightWin.h)
-    int language = 0;            // idioma do menu (Lang.h): 0 = English (US), 1 = Portugues (BR)
 } StyleVars;
 // if you extend the number of vars remember to declare them here too
-// WITH_DEFAULT: um style.json antigo (sem os campos novos) continua carregando, com o valor padrao nos que faltam
-NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(StyleVariables, name, style_selection, menu_opacity, menu_dark, hud_style, language)
+NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(StyleVariables, name, style_selection)
 
 //======================================================================================================================
 StyleVariables LoadStyles() {
